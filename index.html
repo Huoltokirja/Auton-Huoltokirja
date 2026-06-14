@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Huoltokirja</title>
+<meta name="description" content="Perheen autojen sähköinen huoltokirja – huollot, mittarilukemat ja muistutukset.">
+<meta name="theme-color" content="#20262B">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Huoltokirja">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+:root{
+  --bg:#20262B;
+  --paper:#F4EFE3;
+  --paper-edge:#E4DCC8;
+  --ink:#2A2520;
+  --ink-soft:#6B6155;
+  --amber:#E8A33D;
+  --amber-dark:#C8862A;
+  --teal:#4F7C74;
+  --red:#D2604A;
+  --steel:#8A97A0;
+}
+
+*{ box-sizing:border-box; }
+
+.app{
+  font-family:'Inter', sans-serif;
+  background: var(--bg);
+  min-height:100vh;
+  max-width:880px;
+  margin:0 auto;
+  padding:0 16px 60px;
+}
+
+button{ font-family:inherit; }
+button:focus-visible, input:focus-visible, textarea:focus-visible{
+  outline:2px solid var(--amber);
+  outline-offset:2px;
+}
+
+/* ---------- Header ---------- */
+.topbar{ padding-top:36px; text-align:center; }
+.topbar-eyebrow{
+  font-family:'IBM Plex Mono', monospace;
+  font-size:.72rem; letter-spacing:.25em;
+  color: var(--steel); margin-bottom:8px;
+}
+.topbar h1{
+  font-family:'Oswald', sans-serif; font-weight:700;
+  font-size:2.6rem; letter-spacing:.04em;
+  margin:0; color: var(--paper); text-transform:uppercase;
+}
+.tagline{ color: var(--steel); margin:8px auto 0; max-width:420px; font-size:.95rem; }
+
+/* ---------- Garage / car tags ---------- */
+.garage{ display:flex; flex-wrap:wrap; gap:14px; margin:28px 0; padding:0 4px; }
+
+.data-toolbar{
+  display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap;
+  margin:-8px 0 24px;
+}
+.data-toolbar .btn{
+  font-size:.82rem; padding:8px 14px;
+  color: var(--paper); border-color: rgba(244,239,227,.25);
+}
+.data-toolbar .btn:hover{ border-color: var(--paper); color:#fff; }
+.key-tag{
+  --accent:#E8A33D;
+  position:relative;
+  background: var(--paper);
+  border:none;
+  border-bottom:4px solid var(--accent);
+  border-radius:10px 10px 4px 4px;
+  padding:18px 18px 12px;
+  min-width:150px;
+  text-align:left;
+  cursor:pointer;
+  box-shadow:0 2px 0 rgba(0,0,0,.15);
+  transform: translateY(4px) rotate(-1deg);
+  opacity:.7;
+  transition: transform .15s ease, opacity .15s ease, box-shadow .15s ease;
+}
+.key-tag:nth-child(2n){ transform: translateY(4px) rotate(1deg); }
+.key-tag:hover{ opacity:.9; transform: translateY(0) rotate(0deg); }
+.key-tag.active{
+  opacity:1;
+  transform: translateY(-2px) rotate(0deg);
+  box-shadow:0 8px 18px rgba(0,0,0,.35);
+}
+.key-tag::before{
+  content:'';
+  position:absolute; top:-7px; left:16px;
+  width:14px; height:14px; border-radius:50%;
+  background: var(--bg);
+  border:2px solid var(--paper-edge);
+}
+.key-tag-name{
+  font-family:'Oswald', sans-serif; font-weight:600;
+  font-size:1.05rem; color: var(--ink);
+  margin-bottom:8px; letter-spacing:.02em;
+}
+.reminder-dot{
+  position:absolute; top:10px; right:10px;
+  width:9px; height:9px; border-radius:50%;
+}
+.dot-ok{ background: var(--teal); }
+.dot-soon{ background: var(--amber); }
+.dot-overdue{ background: var(--red); }
+
+.add-tag{
+  display:flex; flex-direction:column; align-items:flex-start; justify-content:center;
+  border-bottom:4px dashed var(--steel);
+  opacity:.5;
+}
+.add-tag:hover{ opacity:.9; }
+.add-icon{ font-family:'Oswald', sans-serif; font-size:1.4rem; color: var(--ink); line-height:1; }
+
+/* ---------- Plate ---------- */
+.plate{
+  display:inline-flex; align-items:stretch;
+  background:#fff; color:#1a1a1a;
+  font-family:'IBM Plex Mono', monospace;
+  font-weight:600; font-size:.72rem; letter-spacing:.06em;
+  border-radius:3px; overflow:hidden; border:1px solid #ccc;
+}
+.plate-fin{
+  background:#0a4ea3; color:#ffd200;
+  font-size:.5rem; font-weight:700;
+  padding:3px 4px; display:flex; align-items:center;
+}
+.plate-num{ padding:3px 8px; display:flex; align-items:center; }
+.plate-lg{ font-size:.95rem; }
+.plate-lg .plate-fin{ font-size:.6rem; padding:5px 6px; }
+.plate-lg .plate-num{ font-size:1rem; padding:5px 12px; }
+
+/* ---------- Board (clipboard) ---------- */
+.board{
+  background: var(--paper);
+  border-radius:14px;
+  padding:32px;
+  position:relative;
+  color: var(--ink);
+  box-shadow:0 24px 60px rgba(0,0,0,.4);
+}
+.board::before{
+  content:'';
+  position:absolute; top:-16px; left:50%; transform:translateX(-50%);
+  width:110px; height:30px;
+  background: linear-gradient(180deg,#B6BFC6,#8A97A0);
+  border-radius:6px;
+  box-shadow:0 6px 14px rgba(0,0,0,.35);
+}
+.board::after{
+  content:'';
+  position:absolute; top:-9px; left:50%; transform:translateX(-50%);
+  width:34px; height:14px; border-radius:50%;
+  background: var(--bg);
+}
+
+/* ---------- Car header ---------- */
+.car-header{
+  --accent:#E8A33D;
+  display:flex; justify-content:space-between; align-items:flex-start;
+  gap:16px;
+  border-bottom:2px solid var(--paper-edge);
+  padding-bottom:20px; margin-bottom:20px;
+}
+.car-meta{
+  font-family:'IBM Plex Mono', monospace; font-size:.8rem;
+  text-transform:uppercase; letter-spacing:.08em;
+  color: var(--ink-soft); margin-bottom:4px;
+}
+.car-header h2{
+  font-family:'Oswald', sans-serif; font-weight:600; font-size:2rem;
+  margin:0 0 10px; color: var(--ink);
+  border-left:6px solid var(--accent); padding-left:12px;
+}
+.car-actions{ display:flex; gap:8px; flex-shrink:0; }
+.icon-btn{
+  background:none; border:1px solid var(--paper-edge); border-radius:6px;
+  width:34px; height:34px; cursor:pointer; font-size:1rem;
+  color: var(--ink-soft); transition:all .15s;
+}
+.icon-btn:hover{ border-color: var(--ink-soft); color: var(--ink); }
+
+/* ---------- Stat row ---------- */
+.stat-row{ display:flex; gap:16px; flex-wrap:wrap; margin-bottom:24px; }
+.stat{
+  flex:1; min-width:160px; background:#fff;
+  border-radius:10px; padding:14px 16px; border:1px solid var(--paper-edge);
+}
+.stat-label{
+  font-size:.72rem; text-transform:uppercase; letter-spacing:.08em;
+  color: var(--ink-soft); margin-bottom:6px;
+}
+.stat-value{
+  font-family:'IBM Plex Mono', monospace; font-size:1.3rem;
+  font-weight:600; color: var(--ink);
+}
+.stat-sub{ font-size:.78rem; color: var(--ink-soft); margin-top:4px; }
+.link-btn{
+  background:none; border:none; padding:0; margin-top:6px;
+  font-size:.78rem; color: var(--amber-dark); cursor:pointer; text-decoration:underline;
+}
+.stat.reminder.status-soon{ border-left:4px solid var(--amber); }
+.stat.reminder.status-overdue{ border-left:4px solid var(--red); }
+.stat.reminder.status-soon .stat-value,
+.stat.reminder.status-overdue .stat-value{ color: var(--red); }
+
+/* ---------- Actions / timeline ---------- */
+.board-actions{ margin-bottom:22px; }
+.timeline{ display:flex; flex-direction:column; gap:16px; }
+.record{
+  display:flex; gap:18px; background:#fff;
+  border:1px solid var(--paper-edge); border-radius:10px; padding:16px;
+}
+.stamp{
+  flex-shrink:0; width:78px; height:78px;
+  border:2px dashed var(--ink-soft); border-radius:50%;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  font-family:'IBM Plex Mono', monospace; color: var(--ink-soft);
+  transform: rotate(-4deg); text-align:center;
+}
+.stamp-date{ font-size:1.05rem; font-weight:700; color: var(--ink); line-height:1; }
+.stamp-year{ font-size:.62rem; }
+.stamp-km{ font-size:.58rem; margin-top:3px; color: var(--amber-dark); font-weight:600; }
+.record-body{ flex:1; min-width:0; }
+.record-top{ display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
+.record-top h3{ font-family:'Oswald', sans-serif; font-weight:600; font-size:1.1rem; margin:0; color: var(--ink); }
+.record-actions{ display:flex; gap:6px; flex-shrink:0; }
+.record-meta{ display:flex; gap:14px; flex-wrap:wrap; margin-top:6px; font-size:.85rem; color: var(--ink-soft); }
+.record-meta .cost{ font-family:'IBM Plex Mono', monospace; font-weight:600; color: var(--ink); }
+.record-notes{ margin:8px 0 0; font-size:.88rem; color: var(--ink-soft); white-space:pre-wrap; }
+.record-next{
+  margin-top:10px; display:inline-block;
+  font-size:.78rem; font-family:'IBM Plex Mono', monospace;
+  color: var(--teal); background: rgba(79,124,116,.12);
+  padding:4px 8px; border-radius:4px;
+}
+
+/* ---------- Empty states ---------- */
+.empty{ text-align:center; padding:60px 20px; }
+.empty-icon{ font-size:2.5rem; margin-bottom:12px; }
+.empty h2{ font-family:'Oswald', sans-serif; margin:0 0 8px; }
+.empty p{ color: var(--ink-soft); max-width:380px; margin:0 auto 20px; }
+.empty-small{ text-align:center; padding:30px; color: var(--ink-soft); border:1px dashed var(--paper-edge); border-radius:10px; }
+
+/* ---------- Buttons ---------- */
+.btn{
+  font-weight:600; font-size:.9rem; padding:10px 18px;
+  border-radius:8px; border:none; cursor:pointer;
+  transition: transform .1s, box-shadow .1s, background .15s;
+}
+.btn-primary{ background: var(--amber); color:#2A2520; }
+.btn-primary:hover{ background: var(--amber-dark); transform: translateY(-1px); }
+.btn-ghost{ background:none; border:1px solid var(--paper-edge); color: var(--ink-soft); }
+.btn-ghost:hover{ border-color: var(--ink-soft); color: var(--ink); }
+.btn-danger{ background: var(--red); color:#fff; }
+.btn-danger:hover{ background:#bb4d39; }
+
+/* ---------- Modal ---------- */
+.overlay{
+  position:fixed; inset:0; background: rgba(20,24,28,.6);
+  display:flex; align-items:center; justify-content:center;
+  opacity:0; visibility:hidden; transition: opacity .15s;
+  z-index:50; padding:20px;
+}
+.overlay.open{ opacity:1; visibility:visible; }
+.modal{
+  background: var(--paper); color: var(--ink);
+  border-radius:12px; padding:24px; max-width:480px; width:100%;
+  max-height:90vh; overflow-y:auto;
+  box-shadow:0 20px 60px rgba(0,0,0,.5);
+}
+.modal h2{ font-family:'Oswald', sans-serif; margin:0 0 16px; }
+.modal form{ display:flex; flex-direction:column; gap:14px; }
+.modal label{ display:flex; flex-direction:column; gap:6px; font-size:.85rem; color: var(--ink-soft); font-weight:500; }
+.modal input, .modal textarea{
+  font-family:'Inter', sans-serif; font-size:.95rem; color: var(--ink);
+  border:1px solid var(--paper-edge); border-radius:6px; padding:9px 10px; background:#fff;
+}
+.modal textarea{ min-height:70px; resize:vertical; }
+.form-row{ display:flex; gap:12px; }
+.form-row label{ flex:1; }
+fieldset{ border:1px solid var(--paper-edge); border-radius:8px; padding:12px; }
+legend{ font-size:.8rem; color: var(--ink-soft); padding:0 4px; }
+.form-actions{ display:flex; justify-content:flex-end; gap:10px; margin-top:6px; }
+
+/* ---------- Responsive ---------- */
+@media (max-width:560px){
+  .board{ padding:20px; }
+  .car-header{ flex-direction:column; gap:12px; }
+  .stat-row{ flex-direction:column; }
+  .form-row{ flex-direction:column; }
+  .record{ flex-direction:column; }
+  .stamp{ width:64px; height:64px; align-self:flex-start; }
+  .topbar h1{ font-size:1.9rem; }
+}
+
+@media (prefers-reduced-motion: reduce){
+  *{ transition:none !important; }
+}
+
+html, body{ margin:0; background: var(--bg); }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header class="topbar">
+    <div class="topbar-eyebrow">AJONEUVOREKISTERI</div>
+    <h1>Huoltokirja</h1>
+    <p class="tagline">Perheen autojen huollot, mittarilukemat ja muistutukset yhdessä kansiossa.</p>
+  </header>
+
+  <nav class="garage" id="garage"></nav>
+
+  <div class="data-toolbar">
+    <button class="btn btn-ghost" data-action="export-all">⬇ Lataa varmuuskopio</button>
+    <button class="btn btn-ghost" data-action="import-file">⬆ Tuo tiedosto</button>
+    <input type="file" id="importInput" accept="application/json" style="display:none">
+  </div>
+
+  <main class="board" id="board">
+    <div class="empty"><p>Ladataan tietoja…</p></div>
+  </main>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal" id="modal"></div>
+</div>
+
+<script>
+const ACCENTS = ['#E8A33D','#4F7C74','#9B6B9E','#C8634A','#5C8AA6','#A3A24A'];
+
+let state = { cars: [], records: [], selectedCarId: null };
+
+/* ---------- Helpers ---------- */
+function escapeHtml(str){
+  if(str===undefined || str===null) return '';
+  return String(str).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function fmtKm(n){ return Number(n||0).toLocaleString('fi-FI') + ' km'; }
+function fmtEur(n){ return Number(n||0).toLocaleString('fi-FI', {style:'currency', currency:'EUR'}); }
+function fmtDate(iso){
+  if(!iso) return '';
+  const d = new Date(iso + 'T00:00:00');
+  return d.toLocaleDateString('fi-FI');
+}
+function fmtStampDate(iso){
+  const d = new Date(iso + 'T00:00:00');
+  return String(d.getDate()).padStart(2,'0') + '.' + String(d.getMonth()+1).padStart(2,'0') + '.';
+}
+
+/* ---------- Storage ---------- */
+function loadData(){
+  try{
+    const raw = localStorage.getItem('huoltokirja-data');
+    if(raw){
+      const parsed = JSON.parse(raw);
+      state.cars = parsed.cars || [];
+      state.records = parsed.records || [];
+    }
+  }catch(e){
+    /* ei tallennettua dataa vielä */
+  }
+  if(state.cars.length && !state.selectedCarId){
+    state.selectedCarId = state.cars[0].id;
+  }
+  render();
+}
+function saveData(){
+  try{
+    localStorage.setItem('huoltokirja-data', JSON.stringify({cars: state.cars, records: state.records}));
+  }catch(e){
+    console.error('Tallennusvirhe', e);
+    alert('Tietojen tallennus epäonnistui. Vapauta tilaa tai vie varmuuskopio.');
+  }
+}
+
+/* ---------- Reminder logic ---------- */
+function getNextService(car){
+  const recs = state.records.filter(r=>r.carId===car.id && (r.nextMileage || r.nextDate));
+  if(!recs.length) return null;
+  recs.sort((a,b)=> new Date(b.date) - new Date(a.date));
+  const latest = recs[0];
+  if(!latest.nextMileage && !latest.nextDate) return null;
+  return { mileage: latest.nextMileage || null, date: latest.nextDate || null };
+}
+function reminderStatus(car, next){
+  if(!next) return null;
+  const today = new Date(); today.setHours(0,0,0,0);
+  let kmLeft = null, daysLeft = null;
+  if(next.mileage) kmLeft = next.mileage - (car.currentMileage||0);
+  if(next.date){
+    const d = new Date(next.date + 'T00:00:00');
+    daysLeft = Math.round((d - today) / 86400000);
+  }
+  let status = 'ok';
+  if((kmLeft!==null && kmLeft<=0) || (daysLeft!==null && daysLeft<=0)) status = 'overdue';
+  else if((kmLeft!==null && kmLeft<=1000) || (daysLeft!==null && daysLeft<=30)) status = 'soon';
+  return { kmLeft, daysLeft, status, mileage: next.mileage, date: next.date };
+}
+function reminderText(rs){
+  const parts = [];
+  if(rs.kmLeft!==null){
+    parts.push(rs.kmLeft>0 ? `${fmtKm(rs.kmLeft)} jäljellä` : `${fmtKm(Math.abs(rs.kmLeft))} myöhässä`);
+  }
+  if(rs.daysLeft!==null){
+    parts.push(rs.daysLeft>0 ? `${rs.daysLeft} pv jäljellä` : `${Math.abs(rs.daysLeft)} pv myöhässä`);
+  }
+  return parts.join(' · ');
+}
+
+/* ---------- Render ---------- */
+function render(){
+  renderGarage();
+  renderBoard();
+}
+
+function renderGarage(){
+  const garage = document.getElementById('garage');
+  let html = '';
+  state.cars.forEach(car=>{
+    const next = getNextService(car);
+    const rs = reminderStatus(car, next);
+    const active = car.id === state.selectedCarId;
+    html += `
+      <button class="key-tag ${active?'active':''}" style="--accent:${car.color}" data-action="select-car" data-id="${car.id}">
+        ${rs ? `<span class="reminder-dot dot-${rs.status}" title="Huoltomuistutus"></span>` : ''}
+        <div class="key-tag-name">${escapeHtml(car.name)}</div>
+        <div class="plate"><span class="plate-fin">FIN</span><span class="plate-num">${escapeHtml(car.plate || '—')}</span></div>
+      </button>`;
+  });
+  html += `
+    <button class="key-tag add-tag" data-action="add-car">
+      <span class="add-icon">+</span>
+      <div class="key-tag-name">Uusi auto</div>
+    </button>`;
+  garage.innerHTML = html;
+}
+
+function renderBoard(){
+  const board = document.getElementById('board');
+
+  if(!state.cars.length){
+    board.innerHTML = `
+      <div class="empty">
+        <div class="empty-icon">🔧</div>
+        <h2>Autotalli on tyhjä</h2>
+        <p>Lisää ensimmäinen auto, niin voit alkaa kirjata huoltoja, mittarilukemia ja muistutuksia.</p>
+        <button class="btn btn-primary" data-action="add-car">Lisää auto</button>
+      </div>`;
+    return;
+  }
+
+  let car = state.cars.find(c=>c.id===state.selectedCarId);
+  if(!car){ car = state.cars[0]; state.selectedCarId = car.id; }
+
+  const records = state.records
+    .filter(r=>r.carId===car.id)
+    .sort((a,b)=> new Date(b.date) - new Date(a.date));
+
+  const next = getNextService(car);
+  const rs = reminderStatus(car, next);
+  const totalCost = records.reduce((sum,r)=> sum + (Number(r.cost)||0), 0);
+
+  let reminderBlock;
+  if(next){
+    const parts = [];
+    if(next.mileage) parts.push(fmtKm(next.mileage));
+    if(next.date) parts.push(fmtDate(next.date));
+    reminderBlock = `
+      <div class="stat-value">${parts.join(' tai ')}</div>
+      <div class="stat-sub">${reminderText(rs)}</div>`;
+  } else {
+    reminderBlock = `<div class="stat-sub">Ei muistutusta asetettuna</div>`;
+  }
+
+  const carMetaParts = [];
+  if(car.make) carMetaParts.push(escapeHtml(car.make));
+  if(car.model) carMetaParts.push(escapeHtml(car.model));
+  if(car.year) carMetaParts.push(car.year);
+
+  board.innerHTML = `
+    <div class="car-header" style="--accent:${car.color}">
+      <div>
+        ${carMetaParts.length ? `<div class="car-meta">${carMetaParts.join(' · ')}</div>` : ''}
+        <h2>${escapeHtml(car.name)}</h2>
+        <div class="plate plate-lg"><span class="plate-fin">FIN</span><span class="plate-num">${escapeHtml(car.plate || '—')}</span></div>
+      </div>
+      <div class="car-actions">
+        <button class="icon-btn" data-action="export-car" data-id="${car.id}" title="Vie auton tiedot tiedostoon" aria-label="Vie auton tiedot tiedostoon">⬇</button>
+        <button class="icon-btn" data-action="edit-car" data-id="${car.id}" title="Muokkaa autoa" aria-label="Muokkaa autoa">✎</button>
+        <button class="icon-btn" data-action="delete-car" data-id="${car.id}" title="Poista auto" aria-label="Poista auto">🗑</button>
+      </div>
+    </div>
+
+    <div class="stat-row">
+      <div class="stat">
+        <div class="stat-label">Mittarilukema</div>
+        <div class="stat-value">${fmtKm(car.currentMileage)}</div>
+        <button class="link-btn" data-action="edit-mileage" data-id="${car.id}">Päivitä lukema</button>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Huoltoihin käytetty</div>
+        <div class="stat-value">${fmtEur(totalCost)}</div>
+        <div class="stat-sub">${records.length} ${records.length===1?'merkintä':'merkintää'}</div>
+      </div>
+      <div class="stat reminder ${rs?('status-'+rs.status):''}">
+        <div class="stat-label">Seuraava huolto</div>
+        ${reminderBlock}
+      </div>
+    </div>
+
+    <div class="board-actions">
+      <button class="btn btn-primary" data-action="add-record" data-id="${car.id}">+ Lisää huoltomerkintä</button>
+    </div>
+
+    <div class="timeline">
+      ${records.length ? records.map(renderRecord).join('') : `
+        <div class="empty-small">
+          <p>Tälle autolle ei ole vielä huoltomerkintöjä. Aloita lisäämällä ensimmäinen.</p>
+        </div>`}
+    </div>
+  `;
+}
+
+function renderRecord(r){
+  const stampDate = fmtStampDate(r.date);
+  const year = new Date(r.date + 'T00:00:00').getFullYear();
+  const nextInfo = [];
+  if(r.nextMileage) nextInfo.push(fmtKm(r.nextMileage));
+  if(r.nextDate) nextInfo.push(fmtDate(r.nextDate));
+
+  return `
+    <div class="record">
+      <div class="stamp">
+        <div class="stamp-date">${stampDate}</div>
+        <div class="stamp-year">${year}</div>
+        <div class="stamp-km">${fmtKm(r.mileage)}</div>
+      </div>
+      <div class="record-body">
+        <div class="record-top">
+          <h3>${escapeHtml(r.description)}</h3>
+          <div class="record-actions">
+            <button class="icon-btn" data-action="edit-record" data-id="${r.id}" title="Muokkaa" aria-label="Muokkaa merkintää">✎</button>
+            <button class="icon-btn" data-action="delete-record" data-id="${r.id}" title="Poista" aria-label="Poista merkintä">🗑</button>
+          </div>
+        </div>
+        <div class="record-meta">
+          ${r.provider ? `<span>${escapeHtml(r.provider)}</span>` : ''}
+          ${r.cost!=null ? `<span class="cost">${fmtEur(r.cost)}</span>` : ''}
+        </div>
+        ${r.notes ? `<p class="record-notes">${escapeHtml(r.notes)}</p>` : ''}
+        ${nextInfo.length ? `<div class="record-next">Seuraava huolto: ${nextInfo.join(' tai ')}</div>` : ''}
+      </div>
+    </div>`;
+}
+
+/* ---------- Modals ---------- */
+function openModal(html){
+  document.getElementById('modal').innerHTML = html;
+  document.getElementById('overlay').classList.add('open');
+}
+function closeModal(){
+  document.getElementById('overlay').classList.remove('open');
+  document.getElementById('modal').innerHTML = '';
+}
+
+function openCarForm(carId){
+  const car = carId ? state.cars.find(c=>c.id===carId) : null;
+  const html = `
+    <h2>${car ? 'Muokkaa autoa' : 'Lisää auto'}</h2>
+    <form id="carForm">
+      <label>Nimi
+        <input name="name" required value="${car?escapeHtml(car.name):''}" placeholder="esim. Perheen Volvo">
+      </label>
+      <div class="form-row">
+        <label>Merkki
+          <input name="make" value="${car?escapeHtml(car.make||''):''}" placeholder="Volvo">
+        </label>
+        <label>Malli
+          <input name="model" value="${car?escapeHtml(car.model||''):''}" placeholder="V70">
+        </label>
+      </div>
+      <div class="form-row">
+        <label>Vuosimalli
+          <input name="year" type="number" value="${car&&car.year?car.year:''}" placeholder="2014">
+        </label>
+        <label>Rekisterinumero
+          <input name="plate" value="${car?escapeHtml(car.plate||''):''}" placeholder="ABC-123">
+        </label>
+      </div>
+      <label>Mittarilukema (km)
+        <input name="currentMileage" type="number" min="0" required value="${car?car.currentMileage:0}">
+      </label>
+      <div class="form-actions">
+        <button type="button" class="btn btn-ghost" data-action="cancel-modal">Peruuta</button>
+        <button type="submit" class="btn btn-primary">${car?'Tallenna':'Lisää auto'}</button>
+      </div>
+    </form>`;
+  openModal(html);
+  document.getElementById('carForm').addEventListener('submit', e=>{
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const yearVal = fd.get('year');
+    if(car){
+      car.name = fd.get('name').trim();
+      car.make = fd.get('make').trim();
+      car.model = fd.get('model').trim();
+      car.year = yearVal ? Number(yearVal) : null;
+      car.plate = fd.get('plate').trim();
+      car.currentMileage = Number(fd.get('currentMileage'));
+    } else {
+      const newCar = {
+        id: crypto.randomUUID(),
+        name: fd.get('name').trim(),
+        make: fd.get('make').trim(),
+        model: fd.get('model').trim(),
+        year: yearVal ? Number(yearVal) : null,
+        plate: fd.get('plate').trim(),
+        currentMileage: Number(fd.get('currentMileage')),
+        color: ACCENTS[state.cars.length % ACCENTS.length]
+      };
+      state.cars.push(newCar);
+      state.selectedCarId = newCar.id;
+    }
+    saveData();
+    closeModal();
+    render();
+  });
+}
+
+function openMileageForm(carId){
+  const car = state.cars.find(c=>c.id===carId);
+  const html = `
+    <h2>Päivitä mittarilukema</h2>
+    <form id="mileageForm">
+      <label>${escapeHtml(car.name)} — mittarilukema (km)
+        <input name="mileage" type="number" min="0" required value="${car.currentMileage}">
+      </label>
+      <div class="form-actions">
+        <button type="button" class="btn btn-ghost" data-action="cancel-modal">Peruuta</button>
+        <button type="submit" class="btn btn-primary">Tallenna</button>
+      </div>
+    </form>`;
+  openModal(html);
+  document.getElementById('mileageForm').addEventListener('submit', e=>{
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    car.currentMileage = Number(fd.get('mileage'));
+    saveData(); closeModal(); render();
+  });
+}
+
+function openRecordForm(carId, recordId){
+  const car = state.cars.find(c=>c.id===carId);
+  const record = recordId ? state.records.find(r=>r.id===recordId) : null;
+  const today = new Date().toISOString().slice(0,10);
+  const html = `
+    <h2>${record ? 'Muokkaa huoltomerkintää' : 'Uusi huoltomerkintä'} — ${escapeHtml(car.name)}</h2>
+    <form id="recordForm">
+      <div class="form-row">
+        <label>Päivämäärä
+          <input name="date" type="date" required value="${record?record.date:today}">
+        </label>
+        <label>Mittarilukema (km)
+          <input name="mileage" type="number" min="0" required value="${record?record.mileage:(car.currentMileage||0)}">
+        </label>
+      </div>
+      <label>Kuvaus
+        <input name="description" required value="${record?escapeHtml(record.description):''}" placeholder="esim. Öljynvaihto ja suodattimet">
+      </label>
+      <div class="form-row">
+        <label>Huoltoliike / tekijä
+          <input name="provider" value="${record?escapeHtml(record.provider||''):''}" placeholder="esim. Huoltoasema X">
+        </label>
+        <label>Hinta (€)
+          <input name="cost" type="number" min="0" step="0.01" value="${record&&record.cost!=null?record.cost:''}">
+        </label>
+      </div>
+      <label>Muistiinpano / kuitti
+        <textarea name="notes" placeholder="esim. linkki kuittiin tai vapaa muistiinpano">${record?escapeHtml(record.notes||''):''}</textarea>
+      </label>
+      <fieldset>
+        <legend>Muistutus seuraavasta huollosta (valinnainen)</legend>
+        <div class="form-row">
+          <label>Mittarilukema
+            <input name="nextMileage" type="number" min="0" value="${record&&record.nextMileage?record.nextMileage:''}">
+          </label>
+          <label>Päivämäärä
+            <input name="nextDate" type="date" value="${record&&record.nextDate?record.nextDate:''}">
+          </label>
+        </div>
+      </fieldset>
+      <div class="form-actions">
+        <button type="button" class="btn btn-ghost" data-action="cancel-modal">Peruuta</button>
+        <button type="submit" class="btn btn-primary">${record?'Tallenna':'Lisää merkintä'}</button>
+      </div>
+    </form>`;
+  openModal(html);
+  document.getElementById('recordForm').addEventListener('submit', e=>{
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const costVal = fd.get('cost');
+    const data = {
+      date: fd.get('date'),
+      mileage: Number(fd.get('mileage')),
+      description: fd.get('description').trim(),
+      provider: fd.get('provider').trim(),
+      cost: costVal!=='' ? Number(costVal) : null,
+      notes: fd.get('notes').trim(),
+      nextMileage: fd.get('nextMileage') ? Number(fd.get('nextMileage')) : null,
+      nextDate: fd.get('nextDate') || null
+    };
+    if(record){
+      Object.assign(record, data);
+    } else {
+      state.records.push({ id: crypto.randomUUID(), carId, ...data });
+    }
+    if(data.mileage > (car.currentMileage||0)) car.currentMileage = data.mileage;
+    saveData();
+    closeModal();
+    render();
+  });
+}
+
+function openConfirm(message, onConfirm){
+  const html = `
+    <h2>Vahvista poisto</h2>
+    <p>${message}</p>
+    <div class="form-actions">
+      <button type="button" class="btn btn-ghost" data-action="cancel-modal">Peruuta</button>
+      <button type="button" class="btn btn-danger" id="confirmBtn">Poista</button>
+    </div>`;
+  openModal(html);
+  document.getElementById('confirmBtn').addEventListener('click', ()=>{
+    onConfirm();
+    closeModal();
+  });
+}
+
+/* ---------- Export / Import ---------- */
+function downloadJSON(data, filename){
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function exportAll(){
+  const data = {
+    type: 'huoltokirja-varmuuskopio',
+    version: 1,
+    exported: new Date().toISOString(),
+    cars: state.cars,
+    records: state.records
+  };
+  downloadJSON(data, `huoltokirja-varmuuskopio-${new Date().toISOString().slice(0,10)}.json`);
+}
+
+function exportCar(carId){
+  const car = state.cars.find(c=>c.id===carId);
+  const records = state.records.filter(r=>r.carId===carId);
+  const data = {
+    type: 'huoltokirja-auto',
+    version: 1,
+    exported: new Date().toISOString(),
+    car,
+    records
+  };
+  const safeName = (car.name || 'auto').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'') || 'auto';
+  downloadJSON(data, `huoltokirja-${safeName}.json`);
+}
+
+function triggerImport(){
+  document.getElementById('importInput').click();
+}
+
+function handleImportFile(file){
+  const reader = new FileReader();
+  reader.onload = e=>{
+    let data;
+    try{
+      data = JSON.parse(e.target.result);
+    }catch(err){
+      alert('Tiedostoa ei voitu lukea. Tarkista, että kyseessä on huoltokirjasta viety tiedosto.');
+      return;
+    }
+
+    if(data.type==='huoltokirja-varmuuskopio' && Array.isArray(data.cars)){
+      const idMap = {};
+      data.cars.forEach(car=>{
+        const newId = crypto.randomUUID();
+        idMap[car.id] = newId;
+        state.cars.push({...car, id:newId});
+      });
+      (data.records||[]).forEach(rec=>{
+        state.records.push({...rec, id: crypto.randomUUID(), carId: idMap[rec.carId] || rec.carId});
+      });
+      saveData(); render();
+      alert(`Tuotu ${data.cars.length} auto(a) ja ${(data.records||[]).length} huoltomerkintää.`);
+    } else if(data.type==='huoltokirja-auto' && data.car){
+      const newCarId = crypto.randomUUID();
+      const newCar = {...data.car, id:newCarId};
+      if(!newCar.color) newCar.color = ACCENTS[state.cars.length % ACCENTS.length];
+      state.cars.push(newCar);
+      (data.records||[]).forEach(rec=>{
+        state.records.push({...rec, id: crypto.randomUUID(), carId: newCarId});
+      });
+      state.selectedCarId = newCarId;
+      saveData(); render();
+      alert(`Auto "${newCar.name}" tuotu ${(data.records||[]).length} huoltomerkinnällä.`);
+    } else {
+      alert('Tiedoston muotoa ei tunnistettu huoltokirjan tiedostoksi.');
+    }
+  };
+  reader.readAsText(file);
+}
+
+/* ---------- Event delegation ---------- */
+document.addEventListener('click', e=>{
+  const target = e.target.closest('[data-action]');
+  if(!target) return;
+  const action = target.dataset.action;
+  const id = target.dataset.id;
+
+  switch(action){
+    case 'select-car':
+      state.selectedCarId = id; render(); break;
+    case 'add-car':
+      openCarForm(); break;
+    case 'edit-car':
+      openCarForm(id); break;
+    case 'delete-car': {
+      const car = state.cars.find(c=>c.id===id);
+      openConfirm(`Poistetaanko auto "${escapeHtml(car.name)}" ja kaikki sen huoltomerkinnät? Tätä ei voi peruuttaa.`, ()=>{
+        state.cars = state.cars.filter(c=>c.id!==id);
+        state.records = state.records.filter(r=>r.carId!==id);
+        if(state.selectedCarId===id) state.selectedCarId = state.cars[0]?.id || null;
+        saveData(); render();
+      });
+      break;
+    }
+    case 'edit-mileage':
+      openMileageForm(id); break;
+    case 'add-record':
+      openRecordForm(id); break;
+    case 'edit-record': {
+      const rec = state.records.find(r=>r.id===id);
+      openRecordForm(rec.carId, id);
+      break;
+    }
+    case 'delete-record':
+      openConfirm('Poistetaanko tämä huoltomerkintä? Tätä ei voi peruuttaa.', ()=>{
+        state.records = state.records.filter(r=>r.id!==id);
+        saveData(); render();
+      });
+      break;
+    case 'cancel-modal':
+      closeModal(); break;
+    case 'export-all':
+      exportAll(); break;
+    case 'export-car':
+      exportCar(id); break;
+    case 'import-file':
+      triggerImport(); break;
+  }
+});
+
+document.getElementById('overlay').addEventListener('click', e=>{
+  if(e.target.id==='overlay') closeModal();
+});
+
+document.getElementById('importInput').addEventListener('change', e=>{
+  const file = e.target.files[0];
+  if(file) handleImportFile(file);
+  e.target.value = '';
+});
+
+/* ---------- Init ---------- */
+loadData();
+
+/* ---------- PWA: service worker ---------- */
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('sw.js').catch(()=>{ /* ei haittaa, sovellus toimii myös ilman */ });
+  });
+}
+</script>
+</body>
+</html>
